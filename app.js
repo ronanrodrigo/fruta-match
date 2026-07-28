@@ -86,7 +86,7 @@ function renderFruit() {
   $("#fruitDescription").textContent = fruit.description;
   $("#fruitIllustration").textContent = fruit.emoji;
   $("#fruitIndex").textContent = `${String(state.index + 1).padStart(2, "0")} / ${String(state.fruits.length).padStart(2, "0")}`;
-  card.style.transform = "translateX(0) rotate(0deg)";
+  card.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
   card.style.opacity = "1";
   state.locked = false;
 }
@@ -138,7 +138,7 @@ function finishCard(direction, recorded) {
   if (state.locked) return;
   state.locked = true;
   const distance = direction === "right" ? 650 : -650;
-  card.style.transform = `translateX(${distance}px) rotate(${direction === "right" ? 15 : -15}deg)`;
+  card.style.transform = `translate3d(${distance}px, 0, 0) rotate(${direction === "right" ? 15 : -15}deg)`;
   card.style.opacity = "0";
   setTimeout(() => {
     if (state.index >= state.fruits.length - 1) {
@@ -206,7 +206,7 @@ function handlePointerMove(event) {
   if (!state.dragging) return;
   state.currentX = event.clientX;
   const delta = state.currentX - state.startX;
-  card.style.transform = `translateX(${delta}px) rotate(${delta / 24}deg)`;
+  card.style.transform = `translate3d(${delta}px, 0, 0) rotate(${delta / 24}deg)`;
 }
 
 function handlePointerUp() {
@@ -218,7 +218,7 @@ function handlePointerUp() {
     if (delta > 0) tasteFruit();
     else finishCard("left", false);
   } else {
-    card.style.transform = "translateX(0) rotate(0deg)";
+    card.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
   }
 }
 
@@ -241,10 +241,12 @@ $("#resetButton").addEventListener("click", () => {
   renderHistory();
   showToast("Seu mapa foi limpo. Boa nova jornada!");
 });
-card.addEventListener("pointerdown", handlePointerDown);
-card.addEventListener("pointermove", handlePointerMove);
-card.addEventListener("pointerup", handlePointerUp);
-card.addEventListener("pointercancel", handlePointerUp);
+
+card.addEventListener("pointerdown", handlePointerDown, { passive: true });
+card.addEventListener("pointermove", handlePointerMove, { passive: true });
+card.addEventListener("pointerup", handlePointerUp, { passive: true });
+card.addEventListener("pointercancel", handlePointerUp, { passive: true });
+card.addEventListener("lostpointercapture", handlePointerUp, { passive: true });
 card.addEventListener("keydown", (event) => {
   if (event.key === "ArrowLeft") skipFruit();
   if (event.key === "ArrowRight") tasteFruit();
