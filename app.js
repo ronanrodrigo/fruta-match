@@ -35,18 +35,33 @@ function init() {
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => Array.from(document.querySelectorAll(selector));
   const card = $("#fruitCard");
-  const ratingModal = $("#ratingModal");
   const historyDrawer = $("#historyDrawer");
   const toast = $("#toast");
+  const statusLabels = { liked: "gostei", disliked: "não gostei", unknown: "nunca provei" };
+  const statusArrows = { liked: "→", disliked: "←", unknown: "↑" };
   const state = {
-    fruits: [...FALLBACK_FRUITS].sort(() => Math.random() - 0.5), index: 0,
-    history: JSON.parse(localStorage.getItem("fruta-match-history") || "[]"),
-    dragging: false, startX: 0, currentX: 0, locked: false, pendingFruit: null
+    fruits: [...FALLBACK_FRUITS].sort(() => Math.random() - 0.5),
+    index: 0,
+    history: JSON.parse(localStorage.getItem("fruta-match-history") || "[]").map((item) => ({
+      ...item,
+      status: item.status || (item.rating === 3 ? "liked" : item.rating === 1 ? "disliked" : "unknown")
+    })),
+    dragging: false,
+    startX: 0,
+    startY: 0,
+    currentX: 0,
+    currentY: 0,
+    locked: false
   };
 
+  function getRandomizedFallback() { return [...FALLBACK_FRUITS].sort(() => Math.random() - 0.5); }
+  function normalizeFruit(item, index) {
+    return { name: item.name || item.genus || `Fruta ${index + 1}`, family: item.family || item.order || "Fruta para descobrir", description: item.description || "Um sabor novo esperando por você.", emoji: item.emoji || ["🍊", "🍓", "🥝", "🍑", "🍇"][index % 5], color: item.color || ["#e9562b", "#3155e7", "#f2b90d", "#479a71"][index % 4] };
+  }
   function showToast(message) { toast.textContent = message; toast.classList.add("show"); clearTimeout(showToast.timeout); showToast.timeout = setTimeout(() => toast.classList.remove("show"), 3500); }
   function renderFruit() {
     const fruit = state.fruits[state.index];
+    if (!fruit) return;
     card.style.background = fruit.color;
     $("#fruitName").textContent = fruit.name;
     $("#fruitFamily").textContent = fruit.family.toUpperCase();
@@ -59,74 +74,104 @@ function init() {
   }
   function updateStats() {
     const total = state.fruits.length || 30;
-    const tasted = state.history.length;
-    $("#progressCount").textContent = String(tasted).padStart(2, "0");
+    const explored = state.history.length;
+    $("#progressCount").textContent = String(explored).padStart(2, "0");
     $("#progressTotal").textContent = String(total).padStart(2, "0");
-    $("#progressBar").style.width = `${Math.min((tasted / total) * 100, 100)}%`;
-    $("#likedCount").textContent = String(state.history.filter((item) => item.rating === 3).length).padStart(2, "0");
-    $("#tastedCount").textContent = String(tasted).padStart(2, "0");
-    $("#remainingCount").textContent = String(Math.max(total - tasted, 0)).padStart(2, "0");
+    $("#progressBar").style.width = `${Math.min((explored / total) * 100, 100)}%`;
+    $("#likedCount").textContent = String(state.history.filter((item) => item.status === "liked").length).padStart(2, "0");
+    $("#tastedCount").textContent = String(explored).padStart(2, "0");
+    $("#remainingCount").textContent = String(Math.max(total - explored, 0)).padStart(2, "0");
   }
-  function tasteFruit() {
-    if (!state.fruits.length || state.locked) return;
-    state.pendingFruit = state.fruits[state.index];
-    $("#modalFruitName").textContent = state.pendingFruit.name.toLowerCase();
-    ratingModal.classList.add("open");
-    ratingModal.setAttribute("aria-hidden", "false");
-    document.body.classList.add("modal-open");
-  }
-  function closeRatingModal() { ratingModal.classList.remove("open"); ratingModal.setAttribute("aria-hidden", "true"); document.body.classList.remove("modal-open"); state.pendingFruit = null; }
-  function finishCard(direction, recorded) {
+  function finishCard(direction, status) {
     if (state.locked) return;
+    const fruit = state.fruits[state.index];
+    if (!fruit) return;
     state.locked = true;
-    const distance = direction === "right" ? 650 : -650;
-    card.style.transform = `translate3d(${distance}px, 0, 0) rotate(${direction === "right" ? 15 : -15}deg)`;
+    const distanceX = direction === "right" ? 650 : direction === "left" ? -650 : 0;
+    const distanceY = direction === "up" ? -650 : 0;
+    const rotation = direction === "right" ? 15 : direction === "left" ? -15 : 0;
+    card.style.transform = `translate3d(${distanceX}px, ${distanceY}px, 0) rotate(${rotation}deg)`;
     card.style.opacity = "0";
-    window.setTimeout(() => { state.index = state.index >= state.fruits.length - 1 ? 0 : state.index + 1; renderFruit(); if (recorded) updateStats(); }, 300);
-  }
-  function skipFruit() { if (!state.fruits.length || state.locked) return; finishCard("left", false); }
-  function recordFruit(rating) {
-    if (!state.pendingFruit) return;
-    const fruit = state.pendingFruit;
     const existing = state.history.find((item) => item.name === fruit.name);
-    if (existing) existing.rating = rating; else state.history.unshift({ ...fruit, rating });
+    if (existing) existing.status = status;
+    else state.history.unshift({ ...fruit, status });
     localStorage.setItem("fruta-match-history", JSON.stringify(state.history));
-    closeRatingModal(); finishCard("right", true); showToast(`${fruit.name} registrada com nota ${rating}.`);
+    window.setTimeout(() => {
+      state.index = state.index >= state.fruits.length - 1 ? 0 : state.index + 1;
+      renderFruit();
+      updateStats();
+      showToast(`${fruit.name}: ${statusLabels[status]}.`);
+    }, 300);
+  }
+  function choose(status) {
+    const direction = status === "liked" ? "right" : status === "disliked" ? "left" : "up";
+    finishCard(direction, status);
   }
   function renderHistory() {
     const list = $("#historyList");
-    if (!state.history.length) { $("#drawerSummary").textContent = "Você ainda não registrou uma fruta."; list.innerHTML = '<div class="empty-history">Arraste uma fruta para a direita e escolha uma nota para começar.</div>'; return; }
+    if (!state.history.length) {
+      $("#drawerSummary").textContent = "Você ainda não registrou uma fruta.";
+      list.innerHTML = '<div class="empty-history">Arraste uma fruta para escolher uma reação e começar.</div>';
+      return;
+    }
     $("#drawerSummary").textContent = `${state.history.length} fruta${state.history.length === 1 ? " registrada" : "s registradas"} no seu mapa.`;
-    list.innerHTML = state.history.map((item) => `<div class="history-item"><span class="history-emoji" style="background:${item.color}">${item.emoji}</span><span><strong>${item.name}</strong><small>${item.rating === 1 ? "não gostei" : item.rating === 2 ? "foi ok" : "gostei!"}</small></span><span class="history-score">${"★".repeat(item.rating)}${"☆".repeat(3 - item.rating)}</span></div>`).join("");
+    list.innerHTML = state.history.map((item) => `<div class="history-item"><span class="history-emoji" style="background:${item.color}">${item.emoji}</span><span><strong>${item.name}</strong><small>${statusLabels[item.status] || "explorada"}</small></span><span class="history-score">${statusArrows[item.status] || "•"}</span></div>`).join("");
   }
   function openHistory() { renderHistory(); historyDrawer.classList.add("open"); historyDrawer.setAttribute("aria-hidden", "false"); }
   function closeHistory() { historyDrawer.classList.remove("open"); historyDrawer.setAttribute("aria-hidden", "true"); }
-  function handlePointerDown(event) { if (state.locked) return; state.dragging = true; state.startX = event.clientX; state.currentX = event.clientX; card.setPointerCapture?.(event.pointerId); card.style.transition = "none"; }
-  function handlePointerMove(event) { if (!state.dragging) return; state.currentX = event.clientX; const delta = state.currentX - state.startX; card.style.transform = `translate3d(${delta}px, 0, 0) rotate(${delta / 24}deg)`; }
-  function handlePointerUp() { if (!state.dragging) return; state.dragging = false; card.style.transition = "transform .45s cubic-bezier(.2,.8,.2,1), opacity .35s ease"; const delta = state.currentX - state.startX; if (Math.abs(delta) > 110) { if (delta > 0) tasteFruit(); else skipFruit(); } else card.style.transform = "translate3d(0, 0, 0) rotate(0deg)"; }
+  function handlePointerDown(event) {
+    if (state.locked) return;
+    event.preventDefault();
+    state.dragging = true;
+    state.startX = event.clientX;
+    state.startY = event.clientY;
+    state.currentX = event.clientX;
+    state.currentY = event.clientY;
+    card.setPointerCapture?.(event.pointerId);
+    card.style.transition = "none";
+  }
+  function handlePointerMove(event) {
+    if (!state.dragging) return;
+    event.preventDefault();
+    state.currentX = event.clientX;
+    state.currentY = event.clientY;
+    const deltaX = state.currentX - state.startX;
+    const deltaY = state.currentY - state.startY;
+    card.style.transform = `translate3d(${deltaX}px, ${deltaY}px, 0) rotate(${deltaX / 24}deg)`;
+  }
+  function handlePointerUp(event) {
+    if (!state.dragging) return;
+    event.preventDefault();
+    state.dragging = false;
+    card.style.transition = "transform .45s cubic-bezier(.2,.8,.2,1), opacity .35s ease";
+    const deltaX = state.currentX - state.startX;
+    const deltaY = state.currentY - state.startY;
+    const threshold = 90;
+    if (Math.abs(deltaY) > Math.abs(deltaX) && deltaY < -threshold) choose("unknown");
+    else if (Math.abs(deltaX) > threshold) choose(deltaX > 0 ? "liked" : "disliked");
+    else card.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
+  }
 
-  $("#skipButton").addEventListener("click", skipFruit);
-  $("#tastedButton").addEventListener("click", tasteFruit);
+  $("#skipButton").addEventListener("click", () => choose("disliked"));
+  $("#neverButton").addEventListener("click", () => choose("unknown"));
+  $("#likedButton").addEventListener("click", () => choose("liked"));
   $("#openHistory").addEventListener("click", openHistory);
   $("#openHistoryBottom").addEventListener("click", openHistory);
-  $$('[data-close-modal]').forEach((element) => element.addEventListener("click", closeRatingModal));
   $$('[data-close-drawer]').forEach((element) => element.addEventListener("click", closeHistory));
-  $$('[data-modal-rating]').forEach((button) => button.addEventListener("click", () => recordFruit(Number(button.dataset.modalRating))));
-  $$(".rating-dot").forEach((button) => button.addEventListener("click", tasteFruit));
   $("#resetButton").addEventListener("click", () => { state.history = []; localStorage.removeItem("fruta-match-history"); updateStats(); renderHistory(); showToast("Seu mapa foi limpo. Boa nova jornada!"); });
   card.addEventListener("pointerdown", handlePointerDown, { passive: false });
   card.addEventListener("pointermove", handlePointerMove, { passive: false });
   card.addEventListener("pointerup", handlePointerUp, { passive: false });
   card.addEventListener("pointercancel", handlePointerUp, { passive: false });
   card.addEventListener("lostpointercapture", handlePointerUp, { passive: false });
-  card.addEventListener("keydown", (event) => { if (event.key === "ArrowLeft") skipFruit(); if (event.key === "ArrowRight") tasteFruit(); });
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape") { closeRatingModal(); closeHistory(); } });
+  card.addEventListener("keydown", (event) => { if (event.key === "ArrowLeft") choose("disliked"); if (event.key === "ArrowUp") choose("unknown"); if (event.key === "ArrowRight") choose("liked"); });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeHistory(); });
 
   renderFruit();
   updateStats();
   fetch("https://www.fruityvice.com/api/fruit/all", { headers: { Accept: "application/json" } }).then((response) => response.ok ? response.json() : Promise.reject()).then((items) => {
     if (Array.isArray(items) && items.length >= 5) {
-      state.fruits = items.map((item, index) => ({ name: item.name || `Fruta ${index + 1}`, family: item.family || item.order || "Fruta para descobrir", description: item.description || "Um sabor novo esperando por você.", emoji: ["🍊", "🍓", "🥝", "🍑", "🍇"][index % 5], color: ["#e9562b", "#3155e7", "#f2b90d", "#479a71"][index % 4] })).sort(() => Math.random() - 0.5);
+      state.fruits = items.map(normalizeFruit).sort(() => Math.random() - 0.5);
       state.index = 0;
       renderFruit();
       updateStats();
@@ -134,4 +179,5 @@ function init() {
   }).catch(() => showToast("Modo teste: 30 frutas disponíveis."));
 }
 
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true }); else init();
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+else init();
