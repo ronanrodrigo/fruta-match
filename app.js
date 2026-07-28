@@ -45,7 +45,6 @@ const state = {
 
 const $ = (selector) => document.querySelector(selector);
 const card = $("#fruitCard");
-const cardStack = $("#cardStack");
 const ratingModal = $("#ratingModal");
 const historyDrawer = $("#historyDrawer");
 const toast = $("#toast");
@@ -123,14 +122,15 @@ function closeRatingModal() {
 }
 
 function recordFruit(rating) {
-  if (!state.pendingFruit) return;
   const fruit = state.pendingFruit;
+  if (!fruit) return;
+  const direction = state.pendingDirection;
   const existing = state.history.find((item) => item.name === fruit.name);
   if (existing) existing.rating = rating;
   else state.history.unshift({ ...fruit, rating });
   localStorage.setItem("fruta-match-history", JSON.stringify(state.history));
   closeRatingModal();
-  finishCard(state.pendingDirection, true);
+  finishCard(direction, true);
   showToast(`${fruit.name} registrada com nota ${rating}.`);
 }
 
