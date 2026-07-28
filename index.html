@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Descubra frutas novas, registre o que você já provou e monte seu mapa de sabores." />
+    <title>fruta.match — descubra seu próximo sabor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,700;9..144,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#top" aria-label="fruta.match início">
+          <span class="brand-mark" aria-hidden="true">✳</span>
+          <span>fruta<span class="brand-dot">.</span>match</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Navegação principal">
+          <a class="nav-link active" href="#descobrir">descobrir</a>
+          <button class="nav-link" id="openHistory" type="button">minhas frutas</button>
+        </nav>
+
+        <div class="progress-wrap" aria-label="Progresso da sessão">
+          <span class="progress-label"><strong id="progressCount">00</strong><span class="progress-total"> / <span id="progressTotal">30</span> provadas</span></span>
+          <div class="progress-bar" aria-hidden="true"><span id="progressBar"></span></div>
+        </div>
+      </header>
+
+      <main id="top">
+        <section class="hero" id="descobrir">
+          <div class="hero-copy">
+            <p class="eyebrow">seu mapa de sabores começa aqui</p>
+            <h1>Qual fruta<br /><em>vem depois?</em></h1>
+            <p class="hero-description">Deslize para registrar. A gente encontra<br class="desktop-only" /> uma nova para você experimentar.</p>
+          </div>
+          <div class="hero-stamp" aria-hidden="true">
+            <span>DESCUBRA</span>
+            <b>↗</b>
+            <span>EXPERIMENTE</span>
+          </div>
+        </section>
+
+        <section class="discovery-layout" aria-label="Descoberta de frutas">
+          <div class="swipe-stage">
+            <div class="swipe-hint hint-left" aria-hidden="true"><span>←</span> ainda não</div>
+            <div class="swipe-hint hint-right" aria-hidden="true">já provei <span>→</span></div>
+
+            <div class="fruit-card-stack" id="cardStack">
+              <div class="fruit-card back-card back-card-two" aria-hidden="true"></div>
+              <div class="fruit-card back-card back-card-one" aria-hidden="true"></div>
+              <article class="fruit-card" id="fruitCard" tabindex="0" aria-live="polite">
+                <div class="card-texture"></div>
+                <div class="card-topline"><span id="fruitIndex">01 / 30</span><span id="fruitFamily">FRUTA TROPICAL</span></div>
+                <div class="fruit-illustration" id="fruitIllustration" aria-hidden="true">🥭</div>
+                <div class="fruit-info">
+                  <p class="fruit-kicker">você já provou?</p>
+                  <h2 id="fruitName">Manga</h2>
+                  <p id="fruitDescription">Doce, suculenta e cheia de sol.</p>
+                </div>
+                <div class="card-grain" aria-hidden="true"></div>
+              </article>
+            </div>
+
+            <div class="card-actions" aria-label="Ações da fruta">
+              <button class="round-action no-action" id="skipButton" type="button" aria-label="Ainda não provei esta fruta" title="Ainda não provei">×</button>
+              <button class="round-action yes-action" id="tastedButton" type="button" aria-label="Já provei esta fruta" title="Já provei">✓</button>
+            </div>
+            <p class="swipe-instruction">arraste o cartão ou use os botões</p>
+          </div>
+
+          <aside class="side-panel">
+            <div class="panel-intro">
+              <span class="panel-kicker"><span class="spark">✳</span> COMO FUNCIONA</span>
+              <h2>Um sabor<br /><em>por vez.</em></h2>
+              <p>Marque as frutas que você já conhece e conte como foi. Sem pressão — só curiosidade.</p>
+            </div>
+
+            <div class="rating-guide">
+              <div class="guide-title"><span>se já provou, dê uma nota</span><span class="guide-arrow">↘</span></div>
+              <div class="rating-row"><button class="rating-dot rating-one" type="button" data-rating="1" aria-label="Nota 1">1</button><span><strong>não gostei</strong><small>não é pra mim</small></span></div>
+              <div class="rating-row"><button class="rating-dot rating-two" type="button" data-rating="2" aria-label="Nota 2">2</button><span><strong>foi ok</strong><small>posso tentar de novo</small></span></div>
+              <div class="rating-row"><button class="rating-dot rating-three" type="button" data-rating="3" aria-label="Nota 3">3</button><span><strong>gostei!</strong><small>quero mais</small></span></div>
+            </div>
+
+            <div class="quote-block">
+              <p>“A melhor parte de comer é descobrir um sabor que você nem sabia que estava procurando.”</p>
+              <span>— alguém que provou de tudo</span>
+            </div>
+          </aside>
+        </section>
+
+        <section class="bottom-strip" aria-label="Resumo da experiência">
+          <div class="strip-note"><span class="strip-icon">↗</span><span><strong>Seu próximo favorito</strong><small>é uma fruta que você ainda não conhece.</small></span></div>
+          <div class="strip-stats"><span><strong id="likedCount">00</strong><small>gostei</small></span><span><strong id="tastedCount">00</strong><small>provadas</small></span><span><strong id="remainingCount">30</strong><small>para descobrir</small></span></div>
+          <button class="history-button" id="openHistoryBottom" type="button">ver meu histórico <span>↗</span></button>
+        </section>
+      </main>
+
+      <footer class="footer"><span>feito para quem gosta de experimentar</span><span>fruta.match © 2026</span><a href="https://www.fruityvice.com/" target="_blank" rel="noreferrer">dados via fruityvice ↗</a></footer>
+    </div>
+
+    <div class="rating-modal" id="ratingModal" aria-hidden="true">
+      <div class="modal-backdrop" data-close-modal></div>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <button class="modal-close" type="button" data-close-modal aria-label="Fechar">×</button>
+        <span class="modal-kicker">JÁ PROVOU <span>✳</span></span>
+        <h2 id="modalTitle">Como foi a<br /><em id="modalFruitName">manga</em>?</h2>
+        <p>Escolha uma nota rápida para lembrar do seu sabor.</p>
+        <div class="modal-ratings">
+          <button type="button" data-modal-rating="1"><b>1</b><span>não gostei</span></button>
+          <button type="button" data-modal-rating="2"><b>2</b><span>foi ok</span></button>
+          <button type="button" data-modal-rating="3"><b>3</b><span>gostei!</span></button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="history-drawer" id="historyDrawer" aria-hidden="true">
+      <div class="drawer-backdrop" data-close-drawer></div>
+      <div class="drawer-content">
+        <button class="drawer-close" type="button" data-close-drawer aria-label="Fechar histórico">×</button>
+        <span class="modal-kicker">SEU MAPA <span>✳</span></span>
+        <h2>Frutas que<br /><em>já passaram.</em></h2>
+        <p class="drawer-summary" id="drawerSummary">Você ainda não registrou uma fruta.</p>
+        <div class="history-list" id="historyList"></div>
+        <button class="reset-button" id="resetButton" type="button">recomeçar jornada ↺</button>
+      </div>
+    </aside>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
