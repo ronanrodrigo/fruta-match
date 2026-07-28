@@ -60,6 +60,10 @@ function normalizeFruit(item, index) {
   };
 }
 
+function getRandomizedFallback() {
+  return [...FALLBACK_FRUITS].sort(() => Math.random() - 0.5);
+}
+
 async function loadFruits() {
   try {
     const response = await fetch("https://www.fruityvice.com/api/fruit/all", { headers: { Accept: "application/json" } });
@@ -69,7 +73,7 @@ async function loadFruits() {
     state.fruits = apiFruits.map(normalizeFruit).sort(() => Math.random() - 0.5);
     showToast("Frutas carregadas pela Fruityvice.");
   } catch (error) {
-    state.fruits = [...FALLBACK_FRUITS].sort(() => Math.random() - 0.5);
+    state.fruits = getRandomizedFallback();
     showToast("Modo teste ativado: 30 frutas prontas para descobrir.");
   }
   $("#progressTotal").textContent = String(state.fruits.length).padStart(2, "0");
@@ -114,11 +118,11 @@ function showRatingModal(fruit, direction) {
   setTimeout(() => $("[data-modal-rating]")?.focus(), 50);
 }
 
-function closeRatingModal() {
+function closeRatingModal({ preservePending = false } = {}) {
   ratingModal.classList.remove("open");
   ratingModal.setAttribute("aria-hidden", "true");
   document.body.classList.remove("modal-open");
-  state.pendingFruit = null;
+  if (!preservePending) state.pendingFruit = null;
 }
 
 function recordFruit(rating) {
@@ -143,7 +147,7 @@ function finishCard(direction, recorded) {
   setTimeout(() => {
     if (state.index >= state.fruits.length - 1) {
       state.index = 0;
-      state.fruits = [...FALLBACK_FRUITS].sort(() => Math.random() - 0.5);
+      state.fruits = getRandomizedFallback();
       showToast("Você explorou esta rodada. Embaralhamos novas frutas!");
     } else {
       state.index += 1;
@@ -226,7 +230,7 @@ $("#skipButton").addEventListener("click", skipFruit);
 $("#tastedButton").addEventListener("click", tasteFruit);
 $("#openHistory").addEventListener("click", openHistory);
 $("#openHistoryBottom").addEventListener("click", openHistory);
-$("[data-close-modal]").forEach((element) => element.addEventListener("click", closeRatingModal));
+$("[data-close-modal]").forEach((element) => element.addEventListener("click", () => closeRatingModal()));
 $("[data-close-drawer]").forEach((element) => element.addEventListener("click", closeHistory));
 $("[data-modal-rating]").forEach((button) => button.addEventListener("click", () => recordFruit(Number(button.dataset.modalRating))));
 $(".rating-dot").forEach((button) => button.addEventListener("click", () => {
